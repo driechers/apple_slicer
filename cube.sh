@@ -3,6 +3,7 @@
 # This generates a binary file with the cube example from the A2-3D1 documentation
 
 echo -en "\x10"                          > CUBE#0680FB # Initialize the Apple II screen
+echo -en "\x08\x00"                     >> CUBE#0680FB # Clear screen
 echo -en "\x05\x00\x00\x00\x00\x00\x00" >> CUBE#0680FB # Location in space X, Y, Z
 echo -en "\x00\x00\x00"                 >> CUBE#0680FB # Pitch, Bank, Heading 0x1b08
 # Cube
