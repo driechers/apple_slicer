@@ -2,7 +2,7 @@
 #CFLAGS=-O -t apple2 --ld-args "-D__EXEHDR__=0"
 
 all:
-	cl65 -O -t apple2 --ld-args "-D__EXEHDR__=0" -o HELLOW#060803 hello.c
+	cl65 -O -t apple2 -C apple2-hgr.cfg --ld-args "-D__EXEHDR__=0" -o HELLOW#060803 hello.c
 	../cp2 add --overwrite A2-3D2.DSK HELLOW#060803
 	./cube.sh
 	../cp2 add --overwrite A2-3D2.DSK CUBE#0680FB
