@@ -4,6 +4,11 @@
 #include <peekpoke.h>
 #include <conio.h>
 
+// Notes:
+// 	Sublogic coordinates swap Y and Z form how we normally think about it in 3d printing
+// 	Sublogic uses two's compliment 16 bit integers for coordinates.
+// 	For now assume 10units == 1mm
+
 void (*xent1)(void) = (void*)0x6000;
 char *tdat = (void*)0x80fb;
 
@@ -64,14 +69,30 @@ void init(void)
 	fclose(f);
 }
 
-void slice(void)
+// TODO Itterate through object until EOF and return the lowest value on the Y access and the highest
+void lowest_y(char *object, int16_t *min_y, int16_t *max_y)
 {
-	// TODO Decide, should we render one layer at a time and remake the object buffer each layer or build a whole scene?
-	// TODO Define a plane along x,z axis (y and z are swapped from printer at the bottom most point of the object
-	// TODO loop through each layer incrementing plane's Y by layer height
+	return 0;
+}
+
+void slice(char *object)
+{
+	// Render one layer at a time
+	// Hardcoded buffer size for now
+	char layer[2048];
+	int16_t l_y = 0, min_y=0, max_y=0;
+	int16_t const layer_height = 1;
+
+	// TODO clear screen on first frame of slice. Modify scene to use NOPs 0x11 instead of clear screen
+
+	// l_y defines a plane along x,z axis this plane is the cross section slicer
+	for(l_y = min_y; l_y <= max_y, l_y++) {
 	// TODO at each layer, draw lines that are fully contained on the plane
 	// TODO at each layer, determine what lines cross the plane
 	// TODO for each crossing line, draw the points where the line crossess the plane
+	}
+
+	// TODO restore scene clear screen commands
 }
 
 int main(void)
