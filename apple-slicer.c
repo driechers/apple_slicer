@@ -32,6 +32,27 @@
 #define CMD_ICALL 0x13
 #define CMD_EOF   0x79
 
+#define SIZE_PNT   7
+#define SIZE_SPNT  7
+#define SIZE_CPNT  7
+#define SIZE_RAY   7
+#define SIZE_CLPSW 2
+#define SIZE_EYE   10
+#define SIZE_LIN2D 5
+#define SIZE_DISP  2
+#define SIZE_ERAS  2
+#define SIZE_DRAW  2
+#define SIZE_PNT2D 3
+#define SIZE_JMP   3
+#define SIZE_LMODE 2
+#define SIZE_ARRAY 3
+#define SIZE_SCRSZ 5
+#define SIZE_FIELD 7
+#define SIZE_INIT  1
+#define SIZE_NOP   1
+#define SIZE_STCOL 2
+#define SIZE_ICALL 13
+
 void (*xent1)(void) = (void*)0x6000;
 char *tdat = (void*)0x80fb;
 
@@ -89,11 +110,33 @@ void init(void)
 	fclose(f);
 }
 
-// TODO Itterate through object until EOF and return the lowest value on the Y access and the highest
+// Iterate through object until EOF and return the lowest value on the Y access and the highest
 // return the number of lines+rays in object
 int16_t bounds_y(char *object, int16_t *min_y, int16_t *max_y)
 {
-	return 0;
+	int16_t lines = 0;
+	while(*object != CMD_EOF) {
+		switch(*object) {
+			case CMD_PNT:
+				object += SIZE_PNT;
+				break;
+			case CMD_SPNT:
+				// TODO min max
+				object += SIZE_SPNT;
+				break;
+			case CMD_CPNT:
+				// TODO min max
+				lines++;
+				object += SIZE_CPNT;
+				break;
+			case CMD_RAY:
+				// TODO min max
+				lines++;
+				object += SIZE_RAY;
+				break;
+		}
+	}
+	return lines;
 }
 
 // TODO get the start and end of the next line or ray after provided nth line and return the next line number, 0 if complete
