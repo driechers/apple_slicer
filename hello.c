@@ -8,10 +8,10 @@ char *tdat = 0x80fb;
 char scene[] = {
     0x10,                                     // Initialize the Apple II screen
     0x08, 0x00,                               // Clear screen
-    0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // Camera Location in space X, Y, Z
-    0x00, 0x00, 0x00,                         // Camera Pitch, Bank, Heading
+    0x05, 0x00, 0x00, 0x00, 0x04, 0x00, 0xfc, // Camera Location in space X, Y, Z
+    0x20, 0x00, 0x00,                         // Camera Pitch, Bank, Heading
     0x13, 0xff,                               // Independent Object Call (Projected)
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x04,       // Location in space X, Y, Z
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00,       // Location in space X, Y, Z
     0x00, 0x00, 0x00,                         // Pitch, Bank, Heading
     0xde, 0xad,                               // Uninitalized object address [14]
     0x79                                      // End of Array
