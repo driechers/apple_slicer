@@ -70,8 +70,19 @@ void init(void)
 }
 
 // TODO Itterate through object until EOF and return the lowest value on the Y access and the highest
-void lowest_y(char *object, int16_t *min_y, int16_t *max_y)
+// return the number of lines+rays in object
+int16_t bounds_y(char *object, int16_t *min_y, int16_t *max_y)
 {
+	return 0;
+}
+
+// TODO get the start and end of the next line or ray after provided nth line and return the next line number, 0 if complete
+// when 0 is returned the function does not update the passed objects
+uint16_t get_line(int16_t *s_x, int16_t *s_y, int16_t *s_z,
+		int16_t *e_x, int16_t *e_y, int16_t *e_z,
+		uint16_t n)
+{
+	// TODO optimize this with use of statics and incrementing n check
 	return 0;
 }
 
@@ -80,17 +91,27 @@ void slice(char *object)
 	// Render one layer at a time
 	// Hardcoded buffer size for now
 	char layer[2048];
-	int16_t l_y = 0, min_y=0, max_y=0;
+	int16_t l_y = 0, min_y=0, max_y=0, lines=0;
 	int16_t const layer_height = 1;
+	int16_t *end_pos;
 
+	// Perform first pass of object to determine number of commands and vertical bounds
+	commands = bounds_y(object, &min_y, &max_y);
 	// TODO clear screen on first frame of slice. Modify scene to use NOPs 0x11 instead of clear screen
+	//
+	end_pos = malloc(lines * sizeof(int16_t) * 2);
 
 	// l_y defines a plane along x,z axis this plane is the cross section slicer
 	for(l_y = min_y; l_y <= max_y, l_y++) {
-	// TODO at each layer, draw lines that are fully contained on the plane
-	// TODO at each layer, determine what lines cross the plane
-	// TODO for each crossing line, draw the points where the line crossess the plane
+		// TODO loop over each line command
+		// TODO get the Y height of line / rays
+		// TODO divide by layer height -> number layers per line
+		// TODO divide X and Z length number layers per line if zero make a point else draw a line
+		// TODO if line, draw section and save end_x and end_z to end_pos. Smarter way?
+		// TODO draw frame.
 	}
+
+	free(end_pos);
 
 	// TODO restore scene clear screen commands
 }
