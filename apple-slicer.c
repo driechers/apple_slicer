@@ -19,6 +19,7 @@ char scene[] = {
     0x79                                      // End of Array
 };
 
+// TODO change this to load from file
 char cube[] = {
     // Cube
     0x01, 0x00, 0xff, 0x00, 0xff, 0x00, 0xff, // Line 1 start
@@ -63,6 +64,16 @@ void init(void)
 	fclose(f);
 }
 
+void slice(void)
+{
+	// TODO Decide, should we render one layer at a time and remake the object buffer each layer or build a whole scene?
+	// TODO Define a plane along x,z axis (y and z are swapped from printer at the bottom most point of the object
+	// TODO loop through each layer incrementing plane's Y by layer height
+	// TODO at each layer, draw lines that are fully contained on the plane
+	// TODO at each layer, determine what lines cross the plane
+	// TODO for each crossing line, draw the points where the line crossess the plane
+}
+
 int main(void)
 {
 	char c;
@@ -86,6 +97,8 @@ int main(void)
 			tdat[23] += 8;
 		else if (c == 'K' || c == 'k')
 			tdat[23] -= 8;
+		// TODO S for slice
+		// TODO ? for help
 	}
 	while (c != CH_ESC);
 
