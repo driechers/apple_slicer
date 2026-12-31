@@ -1,9 +1,11 @@
 #include <stdio.h>
+#include <stdint.h>
 #include <string.h>
 #include <peekpoke.h>
+#include <conio.h>
 
-void (*xent1)(void) = 0x6000;
-char *tdat = 0x80fb;
+void (*xent1)(void) = (void*)0x6000;
+char *tdat = (void*)0x80fb;
 
 char scene[] = {
     0x10,                                     // Initialize the Apple II screen
@@ -49,23 +51,43 @@ void set_text(void) {
     POKE(0xC051, 0); // Text mode ON
 }
 
+void init(void)
+{
+	FILE *f;
+
+	printf("Loading A2-3D2 ...\n");
+
+	// Hardcoded read of library
+	f = fopen("A2-3D2", "r");
+	fread((void *)0x6000, 8443, 1, f);
+	fclose(f);
+}
 
 int main(void)
 {
-	int i;
+	char c;
 
-	set_hgr();
+	init();
+	//set_hgr();
+	printf("\n\n\nESC to exit\nJ / K to rotate");
 	// Certainly there is a better way
 	memcpy(tdat, scene, sizeof(scene));
 
 	// Initialize Object Pointer
-	tdat[24] = (unsigned int)cube & 0xff;
-	tdat[25] = ((unsigned int)cube >> 8) & 0xff;
+	tdat[24] = (uint16_t)cube & 0xff;
+	tdat[25] = ((uint16_t)cube >> 8) & 0xff;
 
-	for(i=255; i > 0; i--) {
-		tdat[23] = i;
+	do {
 		xent1();
+
+		c = cgetc();
+
+		if (c == 'J' || c == 'j')
+			tdat[23] += 8;
+		else if (c == 'K' || c == 'k')
+			tdat[23] -= 8;
 	}
+	while (c != CH_ESC);
 
 	return 0;
 }
