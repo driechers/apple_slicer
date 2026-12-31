@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <peekpoke.h>
 #include <conio.h>
@@ -78,9 +79,9 @@ int16_t bounds_y(char *object, int16_t *min_y, int16_t *max_y)
 
 // TODO get the start and end of the next line or ray after provided nth line and return the next line number, 0 if complete
 // when 0 is returned the function does not update the passed objects
-uint16_t get_line(int16_t *s_x, int16_t *s_y, int16_t *s_z,
-		int16_t *e_x, int16_t *e_y, int16_t *e_z,
-		uint16_t n)
+uint16_t get_line(char *object, uint16_t n,
+		int16_t *s_x, int16_t *s_y, int16_t *s_z,
+		int16_t *e_x, int16_t *e_y, int16_t *e_z)
 {
 	// TODO optimize this with use of statics and incrementing n check
 	return 0;
@@ -90,19 +91,19 @@ void slice(char *object)
 {
 	// Render one layer at a time
 	// Hardcoded buffer size for now
-	char layer[2048];
+	static char layer[2048];
 	int16_t l_y = 0, min_y=0, max_y=0, lines=0;
 	int16_t const layer_height = 1;
 	int16_t *end_pos;
 
 	// Perform first pass of object to determine number of commands and vertical bounds
-	commands = bounds_y(object, &min_y, &max_y);
+	lines = bounds_y(object, &min_y, &max_y);
 	// TODO clear screen on first frame of slice. Modify scene to use NOPs 0x11 instead of clear screen
 	//
 	end_pos = malloc(lines * sizeof(int16_t) * 2);
 
 	// l_y defines a plane along x,z axis this plane is the cross section slicer
-	for(l_y = min_y; l_y <= max_y, l_y++) {
+	for(l_y = min_y; l_y <= max_y; l_y++) {
 		// TODO loop over each line command
 		// TODO get the Y height of line / rays
 		// TODO divide by layer height -> number layers per line
