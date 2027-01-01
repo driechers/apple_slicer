@@ -2,7 +2,6 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <peekpoke.h>
 #include <conio.h>
 
 // Notes:
@@ -87,29 +86,6 @@ char cube[] = {
     CMD_EOF
 };
 
-void set_hgr(void) {
-    POKE(0xC050, 0); // Graphics mode ON (Text OFF)
-    POKE(0xC052, 0); // Full screen graphics (Mixed text OFF; use 0xC053 for 4 lines of text at bottom)
-    POKE(0xC054, 0); // Display Page 1 (use 0xC055 for Page 2)
-    POKE(0xC057, 0); // Hi-Res mode ON (Lo-Res OFF)
-}
-
-void set_text(void) {
-    POKE(0xC051, 0); // Text mode ON
-}
-
-void init(void)
-{
-	FILE *f;
-
-	printf("Loading A2-3D2 ...\n");
-
-	// Hardcoded read of library
-	f = fopen("A2-3D2", "r");
-	fread((void *)0x6000, 8443, 1, f);
-	fclose(f);
-}
-
 // Iterate through object until EOF and return the lowest value on the Y access and the highest
 // return the number of lines+rays in object
 int16_t bounds_y(char *object, int16_t *min_y, int16_t *max_y)
@@ -158,13 +134,78 @@ int16_t bounds_y(char *object, int16_t *min_y, int16_t *max_y)
 	return lines;
 }
 
-// TODO get the start and end of the next line or ray after provided nth line and return the next line number, 0 if complete
-// when 0 is returned the function does not update the passed objects
+// Get the start and end of the next line or ray after provided nth line and return the next line number
+// At EOF, 0 is returned and line points are not provided.
 uint16_t get_line(char *object, uint16_t n,
 		int16_t *s_x, int16_t *s_y, int16_t *s_z,
 		int16_t *e_x, int16_t *e_y, int16_t *e_z)
 {
-	// TODO optimize this with use of statics and incrementing n check
+	// Optimize with statics
+	static char *obj;
+	static uint16_t line = 0;
+	static int16_t x,y,z;
+
+	if(n != line || n == 0) {
+		line = n;
+		obj = object;
+	}
+
+	// TODO incriment line count and only return once met
+	while (1) {
+		switch(*obj) {
+			// TODO support all the commands at least for sizing
+			case CMD_PNT:
+				// Skip
+				obj+= SIZE_PNT;
+				break;
+			case CMD_SPNT:
+				// Set start point
+				x = (int16_t)((obj[2] << 8) | obj[1]);
+				y = (int16_t)((obj[4] << 8) | obj[3]);
+				z = (int16_t)((obj[6] << 8) | obj[5]);
+
+				// Keep Going
+				obj+= SIZE_SPNT;
+				break;
+			case CMD_CPNT:
+				// Output start point
+				*s_x = x;
+				*s_y = y;
+				*s_z = z;
+
+				// Set start point for next call
+				x = (int16_t)((obj[2] << 8) | obj[1]);
+				y = (int16_t)((obj[4] << 8) | obj[3]);
+				z = (int16_t)((obj[6] << 8) | obj[5]);
+
+				// Output end point
+				*e_x = x;
+				*e_y = y;
+				*e_z = z;
+
+				obj+= SIZE_CPNT;
+				return ++line;
+			case CMD_RAY:
+				// Output start point
+				*s_x = x;
+				*s_y = y;
+				*s_z = z;
+
+				// Do not update start point for rays
+
+				// Output end point
+				*e_x = (int16_t)((obj[2] << 8) | obj[1]);
+				*e_y = (int16_t)((obj[4] << 8) | obj[3]);
+				*e_z = (int16_t)((obj[6] << 8) | obj[5]);
+
+				obj+= SIZE_RAY;
+				return ++line;
+			case CMD_EOF:
+				return 0;
+		}
+	}
+
+	// We shouldn't get here
 	return 0;
 }
 
@@ -202,13 +243,21 @@ int main(void)
 {
 	char c;
 	int16_t lines=0, min_y=0, max_y=0;
+	int16_t s_x, s_y, s_z, e_x, e_y, e_z;
+	uint16_t line = 0;
 
-
-	init();
-	//set_hgr();
 	printf("\n\n\nESC to exit\nJ / K to rotate");
-	lines = bounds_y(cube, &min_y, &max_y);
-	printf("\nlines %d min %d, max %d\n", lines, min_y, max_y);
+
+	while ( line = get_line(cube, line,
+				&s_x, &s_y, &s_z,
+				&e_x, &e_y, &e_z)) {
+		printf("%d (%d,%d,%d) (%d,%d,%d)\n", line,
+				s_x, s_y, s_z,
+				e_x, e_y, e_z);
+	}
+
+	//lines = bounds_y(cube, &min_y, &max_y);
+	//printf("\n\nlines %d min %d, max %d\n", lines, min_y, max_y);
 
 	// Certainly there is a better way
 	memcpy(tdat, scene, sizeof(scene));
