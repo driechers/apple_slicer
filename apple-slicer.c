@@ -216,25 +216,43 @@ void slice(char *object)
 	static char layer[2048];
 	int16_t l_y = 0, min_y=0, max_y=0, lines=0;
 	int16_t const layer_height = 1;
-	int16_t *end_pos;
+	uint16_t *layers_drawn;
+
+	int16_t s_x, s_y, s_z, e_x, e_y, e_z, m_x, m_z;
+	uint16_t line = 0;
 
 	// Perform first pass of object to determine number of commands and vertical bounds
 	lines = bounds_y(object, &min_y, &max_y);
 	// TODO clear screen on first frame of slice. Modify scene to use NOPs 0x11 instead of clear screen
-	//
-	end_pos = malloc(lines * sizeof(int16_t) * 2);
+	// TODO change to layers drawn
+	layers_drawn = malloc(lines * sizeof(uint16_t));
 
 	// l_y defines a plane along x,z axis this plane is the cross section slicer
 	for(l_y = min_y; l_y <= max_y; l_y++) {
-		// TODO loop over each line command
-		// TODO get the Y height of line / rays
-		// TODO divide by layer height -> number layers per line
-		// TODO divide X and Z length number layers per line if zero make a point else draw a line
-		// TODO if line, draw section and save end_x and end_z to end_pos. Smarter way?
-		// TODO draw frame.
+		while ( line = get_line(cube, line,
+					&s_x, &s_y, &s_z,
+					&e_x, &e_y, &e_z)) {
+			int16_t layers_in_line = abs(e_y - s_y) / layer_height;
+			// Layer line size
+			m_x = (e_x - s_x) / layers_in_line;
+			m_z = (e_z - s_z) / layers_in_line;
+
+			if(m_x || m_z) {
+				int16_t l_s_x = s_x + layers_drawn[line]*m_x;
+				int16_t l_s_z = s_z + layers_drawn[line]*m_z;
+				// TODO draw line:
+				// (l_s_x, l_y, l_s_z)
+				// (l_s_x + m_x, l_y, l_s_z + m_y)
+				// TODO incriment layers drawn for line
+			}
+			else {
+				// TODO draw point at e_x, e_y, e_z
+			}
+			// TODO draw frame.
+		}
 	}
 
-	free(end_pos);
+	free(layers_drawn);
 
 	// TODO restore scene clear screen commands
 }
