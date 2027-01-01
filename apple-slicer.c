@@ -114,23 +114,42 @@ void init(void)
 // return the number of lines+rays in object
 int16_t bounds_y(char *object, int16_t *min_y, int16_t *max_y)
 {
-	int16_t lines = 0;
+	int16_t lines = 0, y=0;
 	while(*object != CMD_EOF) {
 		switch(*object) {
+			// TODO support all the commands at least for sizing
 			case CMD_PNT:
 				object += SIZE_PNT;
 				break;
 			case CMD_SPNT:
-				// TODO min max
+				y = (int16_t)((object[4] << 8) | object[3]);
+
+				if(y < *min_y)
+					*min_y = y;
+				if(y > *max_y)
+					*max_y = y;
+
 				object += SIZE_SPNT;
 				break;
 			case CMD_CPNT:
-				// TODO min max
+				y = (int16_t)((object[4] << 8) | object[3]);
+
+				if(y < *min_y)
+					*min_y = y;
+				if(y > *max_y)
+					*max_y = y;
+
 				lines++;
 				object += SIZE_CPNT;
 				break;
 			case CMD_RAY:
-				// TODO min max
+				y = (int16_t)((object[4] << 8) | object[3]);
+
+				if(y < *min_y)
+					*min_y = y;
+				if(y > *max_y)
+					*max_y = y;
+
 				lines++;
 				object += SIZE_RAY;
 				break;
@@ -182,10 +201,15 @@ void slice(char *object)
 int main(void)
 {
 	char c;
+	int16_t lines=0, min_y=0, max_y=0;
+
 
 	init();
 	//set_hgr();
 	printf("\n\n\nESC to exit\nJ / K to rotate");
+	lines = bounds_y(cube, &min_y, &max_y);
+	printf("\nlines %d min %d, max %d\n", lines, min_y, max_y);
+
 	// Certainly there is a better way
 	memcpy(tdat, scene, sizeof(scene));
 
