@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <conio.h>
+#include <peekpoke.h>
 
 // Notes:
 // 	Sublogic coordinates swap Y and Z form how we normally think about it in 3d printing
@@ -256,7 +257,7 @@ void slice(char *object)
 {
 	// Render one layer at a time
 	// Hardcoded buffer size for now
-	static char layer[2048];
+	static char layer[512];
 	int16_t l_y = 0, min_y=0, max_y=0, lines=0;
 	int16_t const layer_height = 1;
 	uint16_t *layers_drawn;
@@ -337,25 +338,32 @@ void slice(char *object)
 	tdat[25] = ((uint16_t)object >> 8) & 0xff;
 }
 
+void set_hgr(void) {
+    POKE(0xC050, 0); // Graphics mode ON (Text OFF)
+    POKE(0xC052, 0); // Full screen graphics (Mixed text OFF; use 0xC053 for 4 lines of text at bottom)
+    POKE(0xC054, 0); // Display Page 1 (use 0xC055 for Page 2)
+    POKE(0xC057, 0); // Hi-Res mode ON (Lo-Res OFF)
+}
+
+void set_text(void) {
+    POKE(0xC051, 0); // Text mode ON
+}
+
+void help(void) {
+	set_text();
+	printf("\n\n\n\nESC to exit\nJ / K to Rotate\nS to slice\n? for help\n");
+	printf("Press any key to continue");
+	cgetc();
+}
+
 int main(void)
 {
 	char c;
 	int16_t lines=0, min_y=0, max_y=0;
-	int16_t s_x, s_y, s_z, e_x, e_y, e_z;
 	uint16_t line = 0;
 
-	printf("\n\n\nESC to exit\nJ / K to rotate");
-
-	while ( line = get_line(cube, line,
-				&s_x, &s_y, &s_z,
-				&e_x, &e_y, &e_z)) {
-		printf("%d (%d,%d,%d) (%d,%d,%d)\n", line,
-				s_x, s_y, s_z,
-				e_x, e_y, e_z);
-	}
-
-	//lines = bounds_y(cube, &min_y, &max_y);
-	//printf("\n\nlines %d min %d, max %d\n", lines, min_y, max_y);
+	set_hgr();
+	printf("\n\n\nESC to exit\n? for help");
 
 	// Certainly there is a better way
 	memcpy(tdat, scene, sizeof(scene));
@@ -373,8 +381,10 @@ int main(void)
 			tdat[23] += 8;
 		else if (c == 'K' || c == 'k')
 			tdat[23] -= 8;
-		// TODO S for slice
-		// TODO ? for help
+		else if (c == 'S' || c == 's')
+			slice(cube);
+		else if (c == '?')
+			help();
 	}
 	while (c != CH_ESC);
 
