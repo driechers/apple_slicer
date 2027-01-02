@@ -9,6 +9,8 @@
 // 	Sublogic uses two's compliment 16 bit integers for coordinates.
 // 	For now assume 10units == 1mm
 
+#define MIN_WIDTH 20
+
 #define CMD_PNT   0x00
 #define CMD_SPNT  0x01
 #define CMD_CPNT  0x02
@@ -206,6 +208,26 @@ uint16_t get_line(char *object, uint16_t n,
 	}
 }
 
+uint16_t isqrt16(uint16_t n) {
+    uint16_t root = 0;
+    uint16_t bit = 1UL << 14; // Highest power of 4 <= UINT16_MAX
+
+    while (bit > n) {
+        bit >>= 2;
+    }
+
+    while (bit != 0) {
+        if (n >= root + bit) {
+            n -= root + bit;
+            root = (root >> 1) + bit;
+        } else {
+            root >>= 1;
+        }
+        bit >>= 2;
+    }
+    return root;
+}
+
 void slice(char *object)
 {
 	// Render one layer at a time
@@ -221,6 +243,7 @@ void slice(char *object)
 	// Perform first pass of object to determine number of commands and vertical bounds
 	lines = bounds_y(object, &min_y, &max_y);
 	layers_drawn = malloc(lines * sizeof(uint16_t));
+	// TODO zeroize
 
 	// Replace scene object reference with layer reference
 	tdat[24] = (uint16_t)layer & 0xff;
@@ -235,16 +258,26 @@ void slice(char *object)
 		while ( line = get_line(object, line,
 					&s_x, &s_y, &s_z,
 					&e_x, &e_y, &e_z)) {
-			int16_t layers_in_line = abs(e_y - s_y) / layer_height;
+			int16_t layers_in_line = (abs(e_y - s_y) / layer_height) + 1;
 			// Layer line size
-			// TODO fix potential divide by zero
 			m_x = (e_x - s_x) / layers_in_line;
 			m_z = (e_z - s_z) / layers_in_line;
 
 			if(m_x || m_z) {
-				// TODO scale m_x, m_y to minimum size
-				int16_t l_s_x = s_x + layers_drawn[line]*m_x;
-				int16_t l_s_z = s_z + layers_drawn[line]*m_z;
+				int16_t l_s_x, l_s_z;
+				// Get layer line magnitude
+				int16_t m_c = isqrt16(((uint16_t)(m_x*m_x) + (uint16_t)(m_z*m_z)));
+				if(!m_c)
+					m_c = 1;
+
+				// scale m_x, m_z to minimum size
+				if(m_c < MIN_WIDTH) {
+					m_x *= MIN_WIDTH / m_c;
+					m_z *= MIN_WIDTH / m_c;
+				}
+
+				l_s_x = s_x + layers_drawn[line]*m_x;
+			        l_s_z = s_z + layers_drawn[line]*m_z;
 				// TODO create line using SPNT and CPNT
 				// (l_s_x, l_y, l_s_z)
 				// (l_s_x + m_x, l_y, l_s_z + m_y)
