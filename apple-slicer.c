@@ -204,9 +204,6 @@ uint16_t get_line(char *object, uint16_t n,
 				return 0;
 		}
 	}
-
-	// We shouldn't get here
-	return 0;
 }
 
 void slice(char *object)
@@ -223,38 +220,57 @@ void slice(char *object)
 
 	// Perform first pass of object to determine number of commands and vertical bounds
 	lines = bounds_y(object, &min_y, &max_y);
-	// TODO clear screen on first frame of slice. Modify scene to use NOPs 0x11 instead of clear screen
-	// TODO change to layers drawn
 	layers_drawn = malloc(lines * sizeof(uint16_t));
+
+	// Replace scene object reference with layer reference
+	tdat[24] = (uint16_t)layer & 0xff;
+	tdat[25] = ((uint16_t)layer >> 8) & 0xff;
 
 	// l_y defines a plane along x,z axis this plane is the cross section slicer
 	for(l_y = min_y; l_y <= max_y; l_y++) {
-		while ( line = get_line(cube, line,
+		// Blank the layer in case we draw nothing
+		char *layerp = layer;
+		*layerp = CMD_EOF;
+
+		while ( line = get_line(object, line,
 					&s_x, &s_y, &s_z,
 					&e_x, &e_y, &e_z)) {
 			int16_t layers_in_line = abs(e_y - s_y) / layer_height;
 			// Layer line size
+			// TODO fix potential divide by zero
 			m_x = (e_x - s_x) / layers_in_line;
 			m_z = (e_z - s_z) / layers_in_line;
 
 			if(m_x || m_z) {
+				// TODO scale m_x, m_y to minimum size
 				int16_t l_s_x = s_x + layers_drawn[line]*m_x;
 				int16_t l_s_z = s_z + layers_drawn[line]*m_z;
-				// TODO draw line:
+				// TODO create line using SPNT and CPNT
 				// (l_s_x, l_y, l_s_z)
 				// (l_s_x + m_x, l_y, l_s_z + m_y)
-				// TODO incriment layers drawn for line
+				layers_drawn[line]++;
 			}
 			else {
-				// TODO draw point at e_x, e_y, e_z
+				// TODO create minimum size along x line using SPNT and CPNT
 			}
-			// TODO draw frame.
+			*layerp = CMD_EOF;
+			xent1();
+			// Keep clear screen on first frame of slice.
+			// Modify scene to use NOPs 0x11 instead of clear screen
+			tdat[1] = CMD_NOP;
+			tdat[2] = CMD_NOP;
 		}
 	}
 
 	free(layers_drawn);
 
-	// TODO restore scene clear screen commands
+	// Restore scene clear screen commands
+	tdat[1] = CMD_ERAS;
+	tdat[2] = 0;
+
+	// Restore object
+	tdat[24] = (uint16_t)object & 0xff;
+	tdat[25] = ((uint16_t)object >> 8) & 0xff;
 }
 
 int main(void)
