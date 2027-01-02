@@ -253,6 +253,28 @@ uint16_t create_line(char *objbuf,
 	return SIZE_SPNT + SIZE_CPNT;
 }
 
+int line_in_layer( int16_t l_y, int16_t layer_height,
+		int16_t s_x, int16_t s_y, int16_t s_z,
+		int16_t e_x, int16_t e_y, int16_t e_z)
+{
+	// Line is on layer directly or crosses layer
+	if ((s_y <= l_y) && (e_y >= l_y) )
+		return 1;
+	if ((e_y <= l_y) && (s_y >= l_y) )
+		return 1;
+
+	// Line height is less than a layer
+	if(abs(e_y - s_y) < layer_height)
+	{
+		// TODO untested
+		// Line is above this layer y but below next layer y
+		if((e_y >= l_y) && (e_y < l_y + layer_height))
+			return 1;
+	}
+
+	return 0;
+}
+
 void slice(char *object)
 {
 	// Render one layer at a time
@@ -275,7 +297,7 @@ void slice(char *object)
 	tdat[25] = ((uint16_t)layer >> 8) & 0xff;
 
 	// l_y defines a plane along x,z axis this plane is the cross section slicer
-	for(l_y = min_y; l_y <= max_y; l_y++) {
+	for(l_y = min_y; l_y <= max_y; l_y+=layer_height) {
 		// Blank the layer in case we draw nothing
 		char *layerp = layer;
 		*layerp = CMD_EOF;
@@ -283,7 +305,16 @@ void slice(char *object)
 		while ( line = get_line(object, line,
 					&s_x, &s_y, &s_z,
 					&e_x, &e_y, &e_z)) {
-			int16_t layers_in_line = (abs(e_y - s_y) / layer_height) + 1;
+			int16_t layers_in_line;
+
+			// Don't draw lines not in this layer
+			if(!line_in_layer(l_y, layer_height,
+						s_x, s_y, s_z,
+						e_x, e_y, e_z))
+				continue;
+
+			layers_in_line = (abs(e_y - s_y) / layer_height) + 1;
+
 
 			// TODO bounds check layer and use malloc/realloc dont forget to reassign tdat pointer after realloc
 			// Layer line size
@@ -307,14 +338,18 @@ void slice(char *object)
 			        l_s_z = s_z + layers_drawn[line]*m_z;
 
 				// Make the line
+				// FIXME These all seem to shoot off screen on one side.
 				layerp += create_line(layerp, l_s_x, l_y, l_s_z,
 						l_s_x + m_x, l_y, l_s_z + m_z);
 				layers_drawn[line]++;
+				printf("A");
 			}
 			else {
 				// Make the line at minimum size along x
+				// FIXME this is not visible
 				layerp += create_line(layerp, e_x, e_y, e_z,
 						e_x + MIN_WIDTH, e_y, e_z);
+				printf("B");
 			}
 		}
 
@@ -328,6 +363,9 @@ void slice(char *object)
 	}
 
 	free(layers_drawn);
+
+	printf("\nPress any key to continue\n");
+	cgetc();
 
 	// Restore scene clear screen commands
 	tdat[1] = CMD_ERAS;
@@ -363,6 +401,7 @@ int main(void)
 	uint16_t line = 0;
 
 	set_hgr();
+	// TODO cleanup status line
 	printf("\n\n\nESC to exit\n? for help");
 
 	// Certainly there is a better way
