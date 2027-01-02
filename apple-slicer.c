@@ -228,6 +228,30 @@ uint16_t isqrt16(uint16_t n) {
     return root;
 }
 
+// Pack line data into objbuf and return how many bytes were added
+uint16_t create_line(char *objbuf,
+		int16_t s_x, int16_t s_y, int16_t s_z,
+		int16_t e_x, int16_t e_y, int16_t e_z)
+{
+	objbuf[0] = CMD_SPNT;
+	objbuf[1] = (uint16_t)s_x & 0xff;
+	objbuf[2] = (uint16_t)s_x >> 8;
+	objbuf[3] = (uint16_t)s_y & 0xff;
+	objbuf[4] = (uint16_t)s_y >> 8;
+	objbuf[5] = (uint16_t)s_z & 0xff;
+	objbuf[6] = (uint16_t)s_z >> 8;
+
+	objbuf[7] = CMD_CPNT;
+	objbuf[8] = (uint16_t)e_x & 0xff;
+	objbuf[9] = (uint16_t)e_x >> 8;
+	objbuf[10] = (uint16_t)e_y & 0xff;
+	objbuf[11] = (uint16_t)e_y >> 8;
+	objbuf[12] = (uint16_t)e_z & 0xff;
+	objbuf[13] = (uint16_t)e_z >> 8;
+
+	return SIZE_SPNT + SIZE_CPNT;
+}
+
 void slice(char *object)
 {
 	// Render one layer at a time
@@ -243,7 +267,7 @@ void slice(char *object)
 	// Perform first pass of object to determine number of commands and vertical bounds
 	lines = bounds_y(object, &min_y, &max_y);
 	layers_drawn = malloc(lines * sizeof(uint16_t));
-	// TODO zeroize
+	memset(layers_drawn, 0, lines*sizeof(uint16_t));
 
 	// Replace scene object reference with layer reference
 	tdat[24] = (uint16_t)layer & 0xff;
@@ -259,6 +283,8 @@ void slice(char *object)
 					&s_x, &s_y, &s_z,
 					&e_x, &e_y, &e_z)) {
 			int16_t layers_in_line = (abs(e_y - s_y) / layer_height) + 1;
+
+			// TODO bounds check layer and use malloc/realloc dont forget to reassign tdat pointer after realloc
 			// Layer line size
 			m_x = (e_x - s_x) / layers_in_line;
 			m_z = (e_z - s_z) / layers_in_line;
@@ -278,21 +304,26 @@ void slice(char *object)
 
 				l_s_x = s_x + layers_drawn[line]*m_x;
 			        l_s_z = s_z + layers_drawn[line]*m_z;
-				// TODO create line using SPNT and CPNT
-				// (l_s_x, l_y, l_s_z)
-				// (l_s_x + m_x, l_y, l_s_z + m_y)
+
+				// Make the line
+				layerp += create_line(layerp, l_s_x, l_y, l_s_z,
+						l_s_x + m_x, l_y, l_s_z + m_z);
 				layers_drawn[line]++;
 			}
 			else {
-				// TODO create minimum size along x line using SPNT and CPNT
+				// Make the line at minimum size along x
+				layerp += create_line(layerp, e_x, e_y, e_z,
+						e_x + MIN_WIDTH, e_y, e_z);
 			}
-			*layerp = CMD_EOF;
-			xent1();
-			// Keep clear screen on first frame of slice.
-			// Modify scene to use NOPs 0x11 instead of clear screen
-			tdat[1] = CMD_NOP;
-			tdat[2] = CMD_NOP;
 		}
+
+		// Complete and draw layer
+		*layerp = CMD_EOF;
+		xent1();
+		// Keep clear screen on first frame of slice.
+		// Modify scene to use NOPs 0x11 instead of clear screen
+		tdat[1] = CMD_NOP;
+		tdat[2] = CMD_NOP;
 	}
 
 	free(layers_drawn);
